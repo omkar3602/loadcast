@@ -1,0 +1,70 @@
+{
+ "period": "January 2026 to December 2026",
+ "text": "Replayed month by month, training only on earlier data. LoadCast beat the operator’s own forecast in 3 of 6 regions. “Bias removed” corrects the operator for its average error over the previous weeks, which is a fairer comparison where it measures demand differently, as California does.",
+ "hours": 50191,
+ "rows": [
+  {
+   "name": "CAISO (California)",
+   "lightgbm": 3.381,
+   "neural": 3.254,
+   "blend": 3.149,
+   "last_week": 7.753,
+   "operator": 9.131,
+   "operator_fixed": 9.992
+  },
+  {
+   "name": "ERCOT (Texas)",
+   "lightgbm": 2.564,
+   "neural": 2.59,
+   "blend": 2.395,
+   "last_week": 7.684,
+   "operator": 1.678,
+   "operator_fixed": 1.708
+  },
+  {
+   "name": "ISO New England",
+   "lightgbm": 4.05,
+   "neural": 4.46,
+   "blend": 4.026,
+   "last_week": 11.012,
+   "operator": 3.155,
+   "operator_fixed": 2.979
+  },
+  {
+   "name": "MISO (Midwest, Louisiana)",
+   "lightgbm": 2.295,
+   "neural": 2.131,
+   "blend": 2.074,
+   "last_week": 6.874,
+   "operator": 2.509,
+   "operator_fixed": 1.54
+  },
+  {
+   "name": "NYISO (New York)",
+   "lightgbm": 3.268,
+   "neural": 3.248,
+   "blend": 3.076,
+   "last_week": 9.275,
+   "operator": 2.648,
+   "operator_fixed": 1.978
+  },
+  {
+   "name": "PJM (Mid-Atlantic, Chicago)",
+   "lightgbm": 2.69,
+   "neural": 2.466,
+   "blend": 2.438,
+   "last_week": 8.357,
+   "operator": 3.512,
+   "operator_fixed": 3.317
+  },
+  {
+   "name": "Average of regions",
+   "lightgbm": 3.041,
+   "neural": 3.025,
+   "blend": 2.86,
+   "last_week": 8.492,
+   "operator": 3.772,
+   "operator_fixed": 3.586
+  }
+ ]
+}

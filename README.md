@@ -1,0 +1,40 @@
+# LoadCast
+
+Day-ahead electricity demand forecasts for six US grid operators (PJM, MISO, ERCOT, CAISO, NYISO, ISO-NE), compared hour by hour with each operator's own published forecast.
+
+It reads hourly demand from the [GridWatch](../gridwatch) warehouse (EIA-930) and archived day-ahead weather forecasts from Open-Meteo, so it only uses what was actually known at 10:00 local time the day before, the same as a real forecast.
+
+## Results (walk-forward, January to December 2026)
+
+The model was retrained at the start of each month on earlier data only. Settings were chosen on July to December 2025 and then fixed before the 2026 test was run once.
+
+| Region | LoadCast | Operator | Operator, bias removed | Same as last week |
+|---|---|---|---|---|
+| CAISO | **3.15%** | 9.13% | 9.99% | 7.75% |
+| ERCOT | 2.40% | **1.68%** | 1.71% | 7.68% |
+| ISO-NE | 4.03% | 3.16% | **2.98%** | 11.01% |
+| MISO | 2.07% | 2.51% | **1.54%** | 6.87% |
+| NYISO | 3.08% | 2.65% | **1.98%** | 9.28% |
+| PJM | **2.44%** | 3.51% | 3.32% | 8.36% |
+| **Average** | **2.86%** | 3.77% | 3.59% | 8.49% |
+
+Mean absolute percentage error over about 50,000 operator-hours. LoadCast is the average of a LightGBM model per operator and one PyTorch network shared across all of them (3.04% and 3.02% alone).
+
+Caveats: the backtest uses demand as revised today, not as first reported; the operators' publication time is assumed; CAISO's figure probably reflects a different definition of demand rather than a bad forecast.
+
+## How it runs
+
+```
+scripts/setup.sh                         # venv, packages, Airflow's database
+python -m loadcast.weather               # archived weather forecasts (resumable)
+python -m loadcast.backtest 2026-01 2026-12 && python -m loadcast.publish 2026-01 2026-12
+python -m loadcast.train                 # champion/challenger in the MLflow registry
+python -m loadcast.forecast              # tomorrow, stored as live-vN
+python -m loadcast.monitor               # PSI drift and recent error; exit 3 means retrain
+uvicorn loadcast.api:app --port 8200     # API and dashboard
+scripts/schedule.sh run|on|off|status    # the Airflow DAG once, or daily (off by default)
+```
+
+The daily DAG refreshes GridWatch and the weather, forecasts tomorrow, then checks for drift and retrains when needed. A new model replaces the champion only if it beats it on the last 28 days.
+
+Stack: Python, LightGBM, PyTorch, MLflow, PostgreSQL, Airflow 3, FastAPI.
