@@ -2,7 +2,7 @@
 
 Day-ahead electricity demand forecasts for six US grid operators (PJM, MISO, ERCOT, CAISO, NYISO, ISO-NE), compared hour by hour with each operator's own published forecast.
 
-It reads hourly demand from the [GridWatch](../gridwatch) warehouse (EIA-930) and archived day-ahead weather forecasts from Open-Meteo, so it only uses what was actually known at 10:00 local time the day before, the same as a real forecast.
+It reads hourly demand from the [GridWatch](https://github.com/omkar3602/gridwatch) warehouse (EIA-930) and archived day-ahead weather forecasts from Open-Meteo, so it only uses what was actually known at 10:00 local time the day before, the same as a real forecast.
 
 ![LoadCast dashboard: tomorrow's forecast for PJM with its likely range and what drove the peak](docs/dashboard.png)
 
@@ -61,3 +61,5 @@ scripts/schedule.sh run|on|off|status    # the Airflow DAG once, or daily (off b
 The daily DAG refreshes GridWatch and the weather, forecasts tomorrow, then checks for drift and retrains when needed. A new model replaces the champion only if it beats it on the last 28 days.
 
 Stack: Python, LightGBM, PyTorch, MLflow, PostgreSQL, Airflow 3, FastAPI.
+
+Weather data by [Open-Meteo.com](https://open-meteo.com/), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Demand data: U.S. Energy Information Administration (EIA-930), public domain.
