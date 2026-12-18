@@ -4,6 +4,23 @@ Day-ahead electricity demand forecasts for six US grid operators (PJM, MISO, ERC
 
 It reads hourly demand from the [GridWatch](../gridwatch) warehouse (EIA-930) and archived day-ahead weather forecasts from Open-Meteo, so it only uses what was actually known at 10:00 local time the day before, the same as a real forecast.
 
+![LoadCast dashboard: tomorrow's forecast for PJM with its likely range and what drove the peak](docs/dashboard.png)
+
+## Architecture
+
+```mermaid
+flowchart LR
+  GW[("GridWatch<br>Postgres: hourly demand")] --> F[features]
+  OM["Open-Meteo<br>archived day-ahead weather"] --> F
+  F --> T["train<br>LightGBM per operator<br>+ shared PyTorch net<br>+ quantile ranges (CQR)"]
+  T -->|champion / challenger| ML[("MLflow registry")]
+  ML --> FC["forecast<br>tomorrow, 24 h x 6 regions"]
+  FC --> DB[("loadcast schema")]
+  DB --> API["FastAPI + dashboard<br>forecast, range, SHAP drivers"]
+  MON["monitor<br>PSI drift, recent error"] -->|retrain if needed| T
+  BT["walk-forward backtest"] --> DB
+```
+
 ## Results (walk-forward, January to December 2026)
 
 The model was retrained at the start of each month on earlier data only. Settings were chosen on July to December 2025 and then fixed before the 2026 test was run once.
