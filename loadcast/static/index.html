@@ -4,43 +4,59 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LoadCast</title>
 <style>
-:root { color-scheme: light dark; --page:#f9f9f9; --surface:#fff; --ink:#191919; --soft:#666; --grid:#e7e7e7; --axis:#c2c2c2; --ring:rgba(11,11,11,.1); --ours:#257de0; --op:#f47230; --actual:#191919; }
-@media (prefers-color-scheme: dark) { :root { --page:#0b0b0b; --surface:#191919; --ink:#efefef; --soft:#9c9c9c; --grid:#303030; --axis:#474747; --ring:rgba(255,255,255,.1); --ours:#338ced; --op:#e76624; --actual:#efefef; } }
-* { box-sizing:border-box } body { margin:0; background:var(--page); color:var(--ink); font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif }
-main { max-width:1000px; margin:0 auto; padding:28px 16px 56px; display:grid; gap:20px }
-h1 { font-size:28px; margin:0; letter-spacing:-.01em } h2 { font-size:18px; margin:0 } p { margin:0; color:var(--soft); max-width:68ch }
-.filters { display:flex; flex-wrap:wrap; gap:12px; align-items:end } label { display:grid; gap:4px; font-size:14px; color:var(--soft) }
-select,input,button { font:inherit; color:var(--ink); background:var(--surface); border:1px solid var(--axis); border-radius:8px; padding:8px 10px; min-height:42px } button { cursor:pointer; min-width:42px }
-:focus-visible { outline:2px solid var(--ours); outline-offset:2px }
-.card { background:var(--surface); border:1px solid var(--ring); border-radius:12px; padding:18px; display:grid; gap:14px; min-width:0 }
-.tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px } .tile b { display:block; font-size:30px; font-weight:600; line-height:1.25 } .tile span { color:var(--soft); font-size:14px }
-.band { display:inline-block; width:18px; height:10px; background:var(--ours); opacity:.18; vertical-align:middle; margin-right:6px; border-radius:2px }
-.drivers { margin:0; padding:0; list-style:none; display:grid; gap:4px; font-size:14px } .drivers b { font-variant-numeric:tabular-nums; display:inline-block; min-width:90px }
-.legend { display:flex; flex-wrap:wrap; gap:6px 18px; font-size:14px; color:var(--soft) } .key { display:inline-block; width:18px; height:0; border-top:2px solid; vertical-align:middle; margin-right:6px }
+:root { --bar:#0d1f2d; --bar2:#16324a; --page:#eef1f4; --surface:#fff; --ink:#0d1f2d; --soft:#5a6b7b; --grid:#e3e8ed; --axis:#b8c3cd; --ring:#dbe2e8;
+  --ours:#0b7a75; --op:#c2410c; --actual:#0d1f2d; --amber:#f2b134; }
+* { box-sizing:border-box } body { margin:0; background:var(--page); color:var(--ink); font:15px/1.5 "Avenir Next","Segoe UI",system-ui,sans-serif }
+.top { background:var(--bar); color:#fff; } .top .in { max-width:1120px; margin:0 auto; padding:12px 20px; display:flex; align-items:center; gap:14px; flex-wrap:wrap }
+.brand { display:flex; align-items:center; gap:8px; font-weight:700; font-size:18px; letter-spacing:.02em; margin-right:auto } .brand svg { width:22px; height:22px }
+.top label { color:#a9bccd; font-size:12px; text-transform:uppercase; letter-spacing:.08em; display:flex; align-items:center; gap:8px }
+.top select,.top input,.top button { font:inherit; color:#fff; background:var(--bar2); border:1px solid #2b4b66; border-radius:6px; padding:6px 10px; min-height:36px } .top button { cursor:pointer; min-width:36px } .top button:disabled { opacity:.4 }
+.top input::-webkit-calendar-picker-indicator { filter:invert(1) }
+main { max-width:1120px; margin:0 auto; padding:22px 20px 56px; display:grid; gap:18px }
+h1,h2,h3 { margin:0 } p { margin:0 }
+:focus-visible { outline:2px solid var(--amber); outline-offset:2px }
+.hero { display:grid; grid-template-columns:2fr 1fr 1fr; gap:1px; background:var(--ring); border:1px solid var(--ring); border-radius:10px; overflow:hidden }
+.hero > div { background:var(--surface); padding:16px 18px } .hero span { display:block; color:var(--soft); font-size:12px; text-transform:uppercase; letter-spacing:.08em }
+.hero b { display:block; font-size:30px; font-weight:700; font-variant-numeric:tabular-nums; line-height:1.2; margin-top:4px } .hero small { color:var(--soft) }
+.hero .main b { font-size:38px } @media (max-width:720px) { .hero { grid-template-columns:1fr } }
+.cols { display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:18px } @media (max-width:900px) { .cols { grid-template-columns:1fr } }
+.card { background:var(--surface); border:1px solid var(--ring); border-radius:10px; padding:18px; display:grid; gap:12px; align-content:start; min-width:0 }
+.card h2 { font-size:15px } .card .hint { color:var(--soft); font-size:13px }
+.band { display:inline-block; width:16px; height:10px; background:var(--ours); opacity:.16; vertical-align:middle; margin-right:6px; border-radius:2px }
+.legend { display:flex; flex-wrap:wrap; gap:6px 18px; font-size:13px; color:var(--soft) } .key { display:inline-block; width:16px; height:0; border-top:3px solid; vertical-align:middle; margin-right:6px; border-radius:2px }
 #plot { position:relative; touch-action:pan-y } svg { display:block; width:100%; height:auto; overflow:visible } svg text { fill:var(--soft); font-size:12px; font-variant-numeric:tabular-nums }
-#tip { position:absolute; top:0; pointer-events:none; background:var(--surface); border:1px solid var(--axis); border-radius:8px; padding:8px 10px; font-size:14px; white-space:nowrap } #tip b { font-variant-numeric:tabular-nums }
-.scroll { overflow-x:auto } table { border-collapse:collapse; width:100%; font-size:14px } th,td { padding:8px 10px; text-align:right; border-bottom:1px solid var(--grid); font-variant-numeric:tabular-nums; white-space:nowrap } th { color:var(--soft); font-weight:500 } th:first-child,td:first-child { text-align:left } td.best { font-weight:700 }
-summary { cursor:pointer; color:var(--soft) } .loading { opacity:.5 }
+#tip { position:absolute; top:0; pointer-events:none; background:var(--bar); color:#fff; border-radius:6px; padding:8px 10px; font-size:13px; white-space:nowrap; box-shadow:0 4px 14px rgba(13,31,45,.25) } #tip b { font-variant-numeric:tabular-nums }
+.drivers { margin:0; padding:0; list-style:none; display:grid; gap:10px } .drivers li { display:grid; gap:4px; font-size:14px }
+.drivers .row { display:flex; justify-content:space-between; gap:8px } .drivers .row b { font-variant-numeric:tabular-nums }
+.drivers .track { height:6px; background:var(--grid); border-radius:3px } .drivers .fill { height:6px; border-radius:3px; background:var(--amber) } .drivers .fill.down { background:var(--ours) }
+.scroll { overflow-x:auto } table { border-collapse:collapse; width:100%; font-size:14px } th,td { padding:8px 10px; text-align:right; border-bottom:1px solid var(--grid); font-variant-numeric:tabular-nums; white-space:nowrap } th { color:var(--soft); font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.06em } th:first-child,td:first-child { text-align:left }
+.win { display:inline-block; font-size:12px; font-weight:600; padding:2px 8px; border-radius:99px; background:#e0f2f1; color:var(--ours) } .win.op { background:#fde8dc; color:var(--op) }
+summary { cursor:pointer; color:var(--soft); font-size:14px } .loading { opacity:.5 }
 </style>
 </head>
 <body>
+<header class="top"><div class="in">
+  <div class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="#f2b134"/></svg>LoadCast</div>
+  <label>Region<select id="region"></select></label>
+  <label>Day<button id="prev" aria-label="Day before">‹</button><input type="date" id="day"><button id="next" aria-label="Day after">›</button></label>
+</div></header>
 <main>
-  <header><h1>LoadCast</h1><p>Tomorrow’s electricity demand, hour by hour, next to the grid operator’s own forecast.</p></header>
-  <div class="filters">
-    <label>Day<input type="date" id="day"></label>
-    <button id="prev" aria-label="Day before">‹</button><button id="next" aria-label="Day after">›</button>
-    <label>Region<select id="region"></select></label>
-  </div>
-  <section class="card" aria-live="polite">
-    <h2 id="title"></h2>
-    <div class="tiles"><div class="tile"><span>LoadCast error</span><b id="e1"></b></div><div class="tile"><span>Operator’s error</span><b id="e2"></b></div><div class="tile"><span>Peak forecast</span><b id="peak"></b></div></div>
-    <div class="legend"><span><i class="key" style="border-color:var(--ours)"></i>LoadCast</span><span><i class="key" style="border-color:var(--op)"></i>Operator’s forecast</span><span><i class="key" style="border-color:var(--actual)"></i>Actual demand</span><span><i class="band"></i>Likely range (8 hours in 10)</span></div>
-    <div id="plot" tabindex="0" role="img"></div>
-    <p id="note" style="font-size:14px"></p>
-    <div id="why" hidden><h3 style="margin:0 0 6px; font-size:15px" id="whyt"></h3><ul class="drivers" id="drivers"></ul><p style="font-size:13px; color:var(--soft); margin:6px 0 0">How much each input pushed the LightGBM forecast up or down from its average, for that hour (SHAP values).</p></div>
-    <details><summary>Show as a table</summary><div class="scroll"><table id="hours"></table></div></details>
+  <section class="hero" aria-live="polite">
+    <div class="main"><span id="title">Peak demand</span><b id="peak">–</b><small id="peakat"></small></div>
+    <div><span>LoadCast was off by</span><b id="e1">–</b></div>
+    <div><span>Grid operator was off by</span><b id="e2">–</b></div>
   </section>
-  <section class="card" id="results" hidden><h2 id="rtitle"></h2><p id="rtext"></p><div class="scroll"><table id="scores"></table></div></section>
+  <div class="cols">
+    <section class="card" id="chart">
+      <h2>Demand through the day</h2>
+      <div class="legend"><span><i class="key" style="border-color:var(--ours)"></i>LoadCast</span><span><i class="key" style="border-color:var(--op)"></i>Grid operator’s forecast</span><span><i class="key" style="border-color:var(--actual)"></i>What actually happened</span><span><i class="band"></i>Likely range</span></div>
+      <div id="plot" tabindex="0" role="img"></div>
+      <p id="note" class="hint"></p>
+      <details><summary>Hour by hour</summary><div class="scroll"><table id="hours"></table></div></details>
+    </section>
+    <section class="card" id="why" hidden><h2 id="whyt"></h2><p class="hint">Compared with a typical day for this region.</p><ul class="drivers" id="drivers"></ul></section>
+  </div>
+  <section class="card" id="results" hidden><h2 id="rtitle"></h2><p class="hint" id="rtext"></p><div class="scroll"><table id="scores"></table></div></section>
 </main>
 <script>
 const $ = (id) => document.getElementById(id), fmt = (n) => n == null ? '–' : Math.round(n).toLocaleString('en-US');
@@ -92,26 +108,26 @@ async function load() {
   const r = regions.find((x) => x.id === $('region').value), day = $('day'), n = ++asked;
   day.min = r.first; day.max = r.last; if (!day.value || day.value > r.last) day.value = r.last; if (day.value < r.first) day.value = r.first;
   $('prev').disabled = day.value <= r.first; $('next').disabled = day.value >= r.last;
-  document.querySelector('.card').classList.add('loading');
+  $('chart').classList.add('loading');
   const res = await fetch(`/api/forecast/${r.id}?day=${day.value}`).catch(() => null);
   if (n !== asked) return;
-  document.querySelector('.card').classList.remove('loading');
+  $('chart').classList.remove('loading');
   if (!res?.ok) { shown = null; $('plot').replaceChildren(); $('hours').replaceChildren(); ['e1', 'e2', 'peak'].forEach((i) => $(i).textContent = '–'); $('title').textContent = r.name; $('note').textContent = res?.status === 404 ? 'There is no forecast for this day.' : 'The forecast didn’t load. Try again.'; return; }
   shown = await res.json(); at = null;
   const nice = new Date(`${shown.day}T12:00`).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
-  $('title').textContent = `${shown.region}, ${nice}`;
-  const pct = (v) => v == null ? 'Not known yet' : `${v.toFixed(1)}%`; $('e1').textContent = pct(shown.error.loadcast); $('e2').textContent = pct(shown.error.operator);
-  const top = shown.hours.reduce((a, b) => b.loadcast > a.loadcast ? b : a); $('peak').textContent = `${fmt(top.loadcast)} MW`;
+  $('title').textContent = `Peak demand · ${nice}`;
+  const pct = (v) => v == null ? 'Not yet' : `${v.toFixed(1)}%`; $('e1').textContent = pct(shown.error.loadcast); $('e2').textContent = pct(shown.error.operator);
+  const top = shown.hours.reduce((a, b) => b.loadcast > a.loadcast ? b : a); $('peak').textContent = `${fmt(top.loadcast)} MW`; $('peakat').textContent = `expected around ${top.time}, ${shown.region}`;
   $('plot').setAttribute('aria-label', `Line chart of hourly demand. LoadCast expects a peak of ${fmt(top.loadcast)} megawatts at ${top.time}. Use the arrow keys to read each hour.`);
-  $('note').textContent = shown.source.startsWith('live') ? 'Made the day before, with only what was known then. The vertical scale doesn’t start at zero.' : shown.source.startsWith('late') ? 'Filled in after the day had started, from what was known the day before. The vertical scale doesn’t start at zero.' : 'Replayed: the model was trained only on earlier months and given only what was known the day before. The vertical scale doesn’t start at zero.';
-  table($('hours'), ['Hour', 'LoadCast (MW)', 'Likely range (MW)', 'Operator (MW)', 'Actual (MW)'], shown.hours.map((h) => [h.time, fmt(h.loadcast), h.low == null ? '–' : `${fmt(h.low)}–${fmt(h.high)}`, fmt(h.operator), fmt(h.actual)]));
+  $('note').textContent = shown.source.startsWith('live') ? 'Made the day before. Actual demand fills in as the day happens.' : shown.source.startsWith('late') ? 'Made from what was known the day before.' : 'A past day, forecast using only what was known the evening before.';
+  table($('hours'), ['Hour', 'LoadCast (MW)', 'Likely range (MW)', 'Grid operator (MW)', 'Actual (MW)'], shown.hours.map((h) => [h.time, fmt(h.loadcast), h.low == null ? '–' : `${fmt(h.low)}–${fmt(h.high)}`, fmt(h.operator), fmt(h.actual)]));
   draw();
   $('why').hidden = true;
   fetch(`/api/explain/${r.id}?day=${day.value}`).then((x) => x.ok ? x.json() : null).then((w) => {
     if (!w || n !== asked) return;
-    const NAME = { temp: 'Temperature', dew: 'Humidity (dew point)', sun: 'Sunshine', wind: 'Wind', temp_min: 'Day’s low temperature', temp_max: 'Day’s high temperature', cooling: 'Cooling need', heating: 'Heating need', temp_24h: 'Last 24 hours’ temperature', temp_48h: 'Last 48 hours’ temperature', hour: 'Hour of day', dow: 'Day of week', doy_sin: 'Time of year', doy_cos: 'Time of year', holiday: 'Holiday', day_after_holiday: 'Day after a holiday', weekend: 'Weekend', lag_2d: 'Same hour 2 days before', lag_3d: 'Same hour 3 days before', lag_7d: 'Same hour a week before', lag_14d: 'Same hour 2 weeks before', same_hour_7d: 'This hour over the past week', level_2d: 'Demand 2 days before', temp_vs_7d: 'Temperature vs. past week', cooling_vs_7d: 'Cooling need vs. past week', heating_vs_7d: 'Heating need vs. past week' };
-    $('whyt').textContent = `What drove the ${w.hour} peak`;
-    $('drivers').replaceChildren(...w.drivers.map((d) => { const li = el('li'); li.append(el('b', `${d.mw > 0 ? '+' : '−'}${fmt(Math.abs(d.mw))} MW`), ` ${NAME[d.input] ?? d.input}`); return li; }));
+    const NAME = { temp: 'Temperature', dew: 'Humidity (dew point)', sun: 'Sunshine', wind: 'Wind', temp_min: 'Day’s low temperature', temp_max: 'Day’s high temperature', cooling: 'Cooling need', heating: 'Heating need', temp_24h: 'Last 24 hours’ temperature', temp_48h: 'Last 48 hours’ temperature', hour: 'Hour of day', dow: 'Day of week', doy_sin: 'Time of year', doy_cos: 'Time of year', holiday: 'Holiday', day_after_holiday: 'Day after a holiday', weekend: 'Weekend', lag_2d: 'Demand two days ago', lag_3d: 'Same hour 3 days before', lag_7d: 'Same hour a week before', lag_14d: 'Same hour 2 weeks before', same_hour_7d: 'Demand at this hour all last week', level_2d: 'Demand 2 days before', temp_vs_7d: 'Temperature vs. last week', cooling_vs_7d: 'Hotter than last week', heating_vs_7d: 'Colder than last week' };
+    $('whyt').textContent = `Why ${w.hour} looks like this`; const big = Math.max(...w.drivers.map((d) => Math.abs(d.mw)));
+    $('drivers').replaceChildren(...w.drivers.map((d) => { const li = el('li'), row = el('div', null, 'row'), tr = el('div', null, 'track'), f = el('div', null, d.mw > 0 ? 'fill' : 'fill down'); row.append(el('span', NAME[d.input] ?? d.input), el('b', `${d.mw > 0 ? '+' : '−'}${fmt(Math.abs(d.mw))} MW`)); f.style.width = `${100 * Math.abs(d.mw) / big}%`; tr.append(f); li.append(row, tr); return li; }));
     $('why').hidden = false;
   });
 }
@@ -123,9 +139,13 @@ $('region').onchange = load; $('day').onchange = load; $('prev').onclick = () =>
   regions.forEach((r) => { const o = el('option', r.name); o.value = r.id; $('region').append(o); });
   load();
   const res = await fetch('/api/results'); if (!res.ok) return;
-  const d = await res.json(), cols = ['blend', 'lightgbm', 'neural', 'operator', 'operator_fixed', 'last_week'];
-  $('results').hidden = false; $('rtitle').textContent = `Average error, ${d.period}`; $('rtext').textContent = d.text + (d.extra ? ' ' + d.extra : '');
-  table($('scores'), ['Region', 'LoadCast', 'LightGBM', 'Neural net', 'Operator', 'Operator, bias removed', 'Same as last week'], d.rows.map((r) => [r.name, ...cols.map((c) => `${r[c].toFixed(2)}%`)]), (r, i) => i && parseFloat(r[i]) === Math.min(...r.slice(1).map(parseFloat)));
+  const d = await res.json(), yr = d.period.replace(/January (\d+) to December \1/, '$1');
+  $('results').hidden = false; $('rtitle').textContent = `Track record, ${yr}`;
+  const ours = d.rows.reduce((s, r) => s + r.blend, 0) / d.rows.length, theirs = d.rows.reduce((s, r) => s + r.operator, 0) / d.rows.length;
+  $('rtext').textContent = `Every day of ${yr}, forecast the evening before. On average LoadCast was off by ${ours.toFixed(1)}%, the grid operators by ${theirs.toFixed(1)}%.`;
+  const t = $('scores'), h = el('tr'); ['Region', 'LoadCast off by', 'Operator off by', 'Closer'].forEach((c) => h.append(el('th', c))); t.replaceChildren(h);
+  d.rows.forEach((r) => { const tr = el('tr'), w = el('span', r.blend <= r.operator ? 'LoadCast' : 'Operator', r.blend <= r.operator ? 'win' : 'win op'), c = el('td'); c.append(w);
+    tr.append(el('td', r.name), el('td', `${r.blend.toFixed(1)}%`), el('td', `${r.operator.toFixed(1)}%`), c); t.append(tr); });
 })();
 </script>
 </body>
