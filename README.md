@@ -20,6 +20,12 @@ The model was retrained at the start of each month on earlier data only. Setting
 
 Mean absolute percentage error over about 50,000 operator-hours. LoadCast is the average of a LightGBM model per operator and one PyTorch network shared across all of them (3.04% and 3.02% alone).
 
+**Ranges.** Each forecast hour also has a 10th–90th percentile range: LightGBM quantile models, widened per operator by conformal calibration on the last 60 days of training data. In 2026, actual demand fell inside the range 80.0% of the time (target 80%), with an average width of 10.7% of demand. Without calibration, coverage on the late-2025 tuning period was only 53.7%.
+
+**Using the operator's forecast as an input.** Feeding each operator's own forecast into LightGBM cuts its 2026 error from 3.04% to 2.04%, against the operators' 3.77%. The headline table leaves it out, so LoadCast stays an independent forecast.
+
+**Why a forecast looks the way it does.** `/api/explain/{ba}?day=` lists the five inputs that moved the peak hour most (LightGBM SHAP values), and the dashboard shows them under the chart.
+
 Caveats: the backtest uses demand as revised today, not as first reported; the operators' publication time is assumed; CAISO's figure probably reflects a different definition of demand rather than a bad forecast.
 
 ## How it runs

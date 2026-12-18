@@ -14,22 +14,67 @@ PARAMS = {"objective": "l1", "learning_rate": 0.04, "num_leaves": 31, "min_data_
 
 
 class Trees:
+    """One LightGBM model per operator. With `alpha`, it predicts that quantile instead of the median."""
     name = "lightgbm"
 
-    def __init__(self, rounds=700):
-        self.rounds, self.models = rounds, {}
+    def __init__(self, rounds=700, alpha=None, features=None):
+        self.rounds, self.alpha, self.features, self.models = rounds, alpha, features or FEATURES, {}
 
     def fit(self, x: pd.DataFrame):
+        params = PARAMS | ({"objective": "quantile", "alpha": self.alpha} if self.alpha else {})
         for ba, g in x.dropna(subset=["target"]).groupby("ba"):
-            self.models[ba] = lgb.train(PARAMS, lgb.Dataset(g[FEATURES], g["target"], categorical_feature=["dow"]), self.rounds)
+            self.models[ba] = lgb.train(params, lgb.Dataset(g[self.features], g["target"], categorical_feature=["dow"]), self.rounds)
         return self
 
     def ratio(self, x):
         out = pd.Series(np.nan, index=range(len(x)))
         for ba in x["ba"].unique():
             at = np.flatnonzero(x["ba"] == ba)
-            out.iloc[at] = self.models[ba].predict(x.iloc[at][FEATURES])
+            out.iloc[at] = self.models[ba].predict(x.iloc[at][self.features])
         return out.to_numpy()
+
+    def explain(self, x, top=5):
+        """Per hour, the inputs that moved the forecast most: LightGBM's exact SHAP values (pred_contrib), as a share of the level."""
+        out = []
+        for i in range(len(x)):
+            row = x.iloc[[i]]
+            c = self.models[row["ba"].iloc[0]].predict(row[self.features], pred_contrib=True)[0][:-1]
+            order = np.argsort(-np.abs(c))[:top]
+            out.append([(self.features[j], float(c[j])) for j in order])
+        return out
+
+
+class Ranges:
+    """A likely range for each hour, meant to hold the actual demand 8 times in 10.
+
+    Quantile models alone are too narrow on new data, so the range is calibrated (conformalized quantile regression):
+    the two quantile models learn on all but the last `hold` days, then each operator's range is widened by how far
+    outside it those held-back days fell."""
+    name = "range"
+
+    def __init__(self, low=0.1, high=0.9, rounds=400, hold=60):
+        self.parts, self.target, self.hold = [Trees(rounds, low), Trees(rounds, high)], high - low, hold
+
+    def fit(self, x):
+        x = x.dropna(subset=["target"])
+        cut = x["day"].max() - pd.Timedelta(days=self.hold)
+        train, cal = x[x["day"] <= cut], x[x["day"] > cut]
+        for p in self.parts:
+            p.fit(train)
+        lo, hi = self._raw(cal)
+        err = np.maximum(lo - cal["target"].to_numpy(), cal["target"].to_numpy() - hi)
+        self.widen = {ba: float(np.quantile(err[(cal["ba"] == ba).to_numpy()], min(1.0, self.target * (1 + 1 / max(1, (cal["ba"] == ba).sum())))))
+                      for ba in cal["ba"].unique()}
+        return self
+
+    def _raw(self, x):
+        lo, hi = (p.ratio(x) for p in self.parts)
+        return np.minimum(lo, hi), np.maximum(lo, hi)
+
+    def ratio(self, x):
+        lo, hi = self._raw(x)
+        w = x["ba"].map(self.widen).fillna(0).to_numpy()
+        return lo - w, hi + w
 
 
 class Net(nn.Module):

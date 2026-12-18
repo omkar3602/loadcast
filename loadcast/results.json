@@ -1,6 +1,7 @@
 {
  "period": "January 2026 to December 2026",
  "text": "Replayed month by month, training only on earlier data. LoadCast beat the operator’s own forecast in 3 of 6 regions. “Bias removed” corrects the operator for its average error over the previous weeks, which is a fairer comparison where it measures demand differently, as California does.",
+ "extra": "The likely range held the actual demand 80% of the time (aim: 80%), and was on average 11% of demand wide. Given the operator’s own forecast as one more input (assuming it is out by 10:00 the day before), LightGBM’s error falls to 2.04%, against 3.77% for the operators.",
  "hours": 50191,
  "rows": [
   {

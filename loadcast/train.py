@@ -13,7 +13,7 @@ import pandas as pd
 
 from .backtest import dataset
 from .features import FEATURES, WEATHER
-from .models import PARAMS, Blend
+from .models import PARAMS, Blend, Ranges
 from .registry import champion, experiment, register
 
 HOLDOUT, LEAST = 28, 14      # days
@@ -56,6 +56,7 @@ def main():
             print("Kept the current model.")
             return
         final = Blend().fit(x)       # the one put to use learns from the held-out days too
+        final.ranges = Ranges().fit(x)
         info = {"trained_through": str(last.date()), "holdout_mape": new.round(3).to_dict(),
                 # for input drift: what the model saw, by month, since weather is seasonal
                 "inputs": {f"{ba}-{m}": {c: np.nanquantile(g[c], np.linspace(0, 1, 11)).round(3).tolist() for c in [*WEATHER, "level_2d"]}

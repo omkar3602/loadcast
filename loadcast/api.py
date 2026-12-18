@@ -23,7 +23,7 @@ async def lifespan(_):
 app = FastAPI(title="LoadCast", lifespan=lifespan)
 
 # A forecast really made ahead of time beats a late one, which beats a replayed one.
-BEST = """SELECT DISTINCT ON (hour) hour, mw, source FROM loadcast.forecasts WHERE ba = %(ba)s AND hour >= %(a)s AND hour < %(b)s
+BEST = """SELECT DISTINCT ON (hour) hour, mw, source, p10, p90 FROM loadcast.forecasts WHERE ba = %(ba)s AND hour >= %(a)s AND hour < %(b)s
           ORDER BY hour, array_position(ARRAY['live', 'late', 'backtest'], split_part(source, '-', 1)), made_at DESC"""
 
 
@@ -48,7 +48,7 @@ def forecast(ba: str, day: date):
         raise HTTPException(404, "unknown region")
     with connect() as db:
         a, b = db.execute("SELECT %(d)s::date::timestamp AT TIME ZONE %(z)s, (%(d)s::date + 1)::timestamp AT TIME ZONE %(z)s", {"d": day, "z": ZONES[ba]}).fetchone()
-        rows = db.execute(f"""SELECT f.hour, to_char(f.hour AT TIME ZONE %(z)s, 'HH24:MI'), f.mw, f.source, g.forecast_mw, g.demand_mw
+        rows = db.execute(f"""SELECT f.hour, to_char(f.hour AT TIME ZONE %(z)s, 'HH24:MI'), f.mw, f.source, g.forecast_mw, g.demand_mw, f.p10, f.p90
             FROM ({BEST}) f LEFT JOIN marts.fct_grid_hourly g ON g.ba = %(ba)s AND g.hour_end = f.hour + interval '1 hour' ORDER BY f.hour""",
                           {"ba": ba, "a": a, "b": b, "z": ZONES[ba]}).fetchall()
     if not rows:
@@ -59,7 +59,34 @@ def forecast(ba: str, day: date):
         return round(sum(abs(p - t) / t for p, t in both) / len(both) * 100, 2) if len(both) >= 20 else None
 
     return {"region": NAMES[ba], "day": day, "source": rows[0][3], "error": {"loadcast": error(2), "operator": error(4)},
-            "hours": [{"time": t, "loadcast": round(m), "operator": o and round(o), "actual": d and round(d)} for _, t, m, _, o, d in rows]}
+            "hours": [{"time": t, "loadcast": round(m), "operator": o and round(o), "actual": d and round(d), "low": lo and round(lo), "high": hi and round(hi)}
+                      for _, t, m, _, o, d, lo, hi in rows]}
+
+
+@app.get("/api/explain/{ba}")
+def explain(ba: str, day: date):
+    """What drove the forecast for the day's peak hour, from the model in use (LightGBM's SHAP values)."""
+    import pandas as pd
+    from .forecast import features_for
+    from .registry import champion
+    if ba not in ZONES:
+        raise HTTPException(404, "unknown region")
+    now = champion()
+    if now is None:
+        raise HTTPException(404, "no model yet")
+    x = features_for(ba, pd.Timestamp(day))
+    if x.empty:
+        raise HTTPException(404, "no inputs for that day")
+    trees = now[0].parts[0]
+    peak = int(np_argmax(trees.ratio(x)))
+    level = float(x["level_7d"].iloc[peak])
+    return {"hour": x.index[peak].tz_convert(ZONES[ba]).strftime("%H:%M"), "level_mw": round(level), "version": now[2],
+            "drivers": [{"input": f, "mw": round(c * level)} for f, c in trees.explain(x.iloc[[peak]])[0]]}
+
+
+def np_argmax(a):
+    import numpy as np
+    return np.argmax(a)
 
 
 @app.get("/api/results")

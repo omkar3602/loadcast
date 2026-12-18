@@ -77,6 +77,7 @@ def build(ba: str, grid: pd.DataFrame, weather: pd.DataFrame, until: pd.Timestam
     for c in ("lag_2d", "lag_3d", "lag_7d", "lag_14d", "same_hour_7d", "level_2d"):
         x[c] = x[c] / x["level_7d"]
     x["demand"], x["operator"] = d["demand"], d["operator"]
+    x["operator_ratio"] = d["operator"].to_numpy() / x["level_7d"].to_numpy()     # only used by the "with operator" experiment
     x["target"] = x["demand"] / x["level_7d"]
     x["last_week"] = x["lag_7d"] * x["level_7d"]
     # The operator's forecast with its own recent average error taken out, also only from days already reported.
